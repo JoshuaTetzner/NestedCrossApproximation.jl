@@ -40,7 +40,13 @@ function _farworkload(tree, fardata::DirectionalData, weight::W=_unitdirweight) 
 end
 
 # One method per compressor and far data type, see `testbases`.
-function _basesworkload end
+function _basesworkload(compressor, _, fardata)
+    return throw(
+        ArgumentError(
+            "Basis compression is not implemented for $(typeof(compressor)) and $(typeof(fardata))."
+        )
+    )
+end
 
 # The work per level is roughly constant, so a cluster counts nleaves ÷ (clusters on its
 # level), the `levelstep` of topdown.jl.
@@ -70,7 +76,7 @@ _basesworkload(::BottomUp, tree, fardata::FarData) = _farworkload(tree, fardata)
 _basesworkload(::BatchedBottomUp, tree, fardata::FarData) = _farworkload(tree, fardata)
 
 # One unit per LF pair and the per-level step of TopDown per HF pair, as in bottomup.jl.
-function _basesworkload(::BottomUp, tree, fardata::DirectionalData)
+function _basesworkload(::Union{BottomUp,BatchedBottomUp}, tree, fardata::DirectionalData)
     nleaves = count(n -> isleaf(tree, n), 1:numberofnodes(tree))
     hfsteps = Dict(
         level => max(1, nleaves ÷ length(LevelIterator(tree, level))) for

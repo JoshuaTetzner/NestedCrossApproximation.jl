@@ -1,44 +1,17 @@
 using Test
 using NestedCrossApproximation
 
+struct UnsupportedKernelMatrix <: NestedCrossApproximation.AbstractKernelMatrix{Float64} end
+struct UnsupportedCompressor end
+struct UnsupportedFarData end
+
 @testset "abstractcompressor.jl" begin
-    # Wideband assembly exists for BottomUp only; every other compressor has to say so.
-    @testset "_check_wideband_compressor" begin
-        @test NestedCrossApproximation._check_wideband_compressor(
-            NestedCrossApproximation.BottomUp(), :test
-        ) === nothing
-        @test NestedCrossApproximation._check_wideband_compressor(
-            NestedCrossApproximation.BottomUp(), :trial
-        ) === nothing
-
-        for compressor in (
-                NestedCrossApproximation.TopDown(),
-                NestedCrossApproximation.BatchedBottomUp(;
-                    pivotselector=nothing, compressor=nothing
-                ),
-            ),
-            side in (:test, :trial)
-
-            @test_throws ArgumentError NestedCrossApproximation._check_wideband_compressor(
-                compressor, side
-            )
-            message = try
-                NestedCrossApproximation._check_wideband_compressor(compressor, side)
-            catch err
-                err.msg
-            end
-            @test occursin("only supported with BottomUp", message)
-            @test occursin(string(nameof(typeof(compressor))), message)
-            @test occursin("$side compressor", message)
-        end
-    end
-
-    # TopDown and BottomUp compress a plain far field, the directional one only BottomUp.
     @testset "testbases and trialbases" begin
         kernelmatrix = NestedCrossApproximation.AbstractKernelMatrix
         blocktree = NestedCrossApproximation.BlockTree
         topdown = NestedCrossApproximation.TopDown
         bottomup = NestedCrossApproximation.BottomUp
+        batchedbottomup = NestedCrossApproximation.BatchedBottomUp
         plain = NestedCrossApproximation.FarData
         directional = NestedCrossApproximation.DirectionalData
 
@@ -46,8 +19,21 @@ using NestedCrossApproximation
             (NestedCrossApproximation.testbases, NestedCrossApproximation.trialbases)
             @test hasmethod(bases, Tuple{topdown,kernelmatrix,blocktree,plain})
             @test hasmethod(bases, Tuple{bottomup,kernelmatrix,blocktree,plain})
+            @test hasmethod(bases, Tuple{batchedbottomup,kernelmatrix,blocktree,plain})
             @test hasmethod(bases, Tuple{bottomup,kernelmatrix,blocktree,directional})
-            @test !hasmethod(bases, Tuple{topdown,kernelmatrix,blocktree,directional})
+            @test hasmethod(
+                bases, Tuple{batchedbottomup,kernelmatrix,blocktree,directional}
+            )
+            @test_throws ArgumentError bases(
+                UnsupportedCompressor(),
+                UnsupportedKernelMatrix(),
+                blocktree(nothing, nothing),
+                UnsupportedFarData(),
+            )
         end
+
+        @test_throws ArgumentError NestedCrossApproximation._basesworkload(
+            UnsupportedCompressor(), nothing, UnsupportedFarData()
+        )
     end
 end

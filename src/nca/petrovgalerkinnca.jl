@@ -154,17 +154,21 @@ function PetrovGalerkinNCACore(
     verbose::Bool=false,
 )
     partition = interactions(tree, isnear)
-    nears = assemblenears(
-        operator,
-        testspace,
-        trialspace,
-        tree;
-        isnear=isnear,
-        ntasks=ntasks,
-        matrixdata=matrixdata,
-        partition=partition,
-        verbose=verbose,
-    )
+    # The near field runs alongside the far field, so that its (GPU) assembly overlaps the
+    # pivot selection and compression of the far field.
+    nears = _spawnunlessserial(ntasks) do
+        assemblenears(
+            operator,
+            testspace,
+            trialspace,
+            tree;
+            isnear=isnear,
+            ntasks=ntasks,
+            matrixdata=matrixdata,
+            partition=partition,
+            verbose=verbose,
+        )
+    end
 
     farmatrix = AdaptiveCrossApproximation.AbstractKernelMatrix(
         operator, testspace, trialspace; matrixdata=farmatrixdata
@@ -184,7 +188,7 @@ function PetrovGalerkinNCACore(
     disaggregationplan = plan_from_pivots(fars.testpivots)
     return PetrovGalerkinNCACore{eltype(farmatrix)}(
         tree,
-        nears,
+        fetch(nears),
         fars.nestedtestbases,
         fars.nestedtrialbases,
         fars.testtransfermats,

@@ -245,6 +245,7 @@ function NestedCrossApproximation.compresslevel_test!(
     subtree,
     activeclusters,
     tvalues,
+    blockpivots,  # global sample indices, unused: the GPU kernel stops on FNormEstimator
     childranges,
     nodechildren,
     tpivots,
@@ -283,6 +284,7 @@ function NestedCrossApproximation.compresslevel_trial!(
     subtree,
     activeclusters,
     svalues,
+    blockpivots,  # global sample indices, unused: the GPU kernel stops on FNormEstimator
     childranges,
     nodechildren,
     spivots,

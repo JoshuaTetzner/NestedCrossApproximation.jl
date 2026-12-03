@@ -4,6 +4,11 @@ using NestedCrossApproximation
 using AdaptiveCrossApproximation
 using StaticArrays
 using Random
+using LinearAlgebra
+
+struct CoplanarZeroKernel end
+Base.eltype(::CoplanarZeroKernel) = Float64
+(::CoplanarZeroKernel)(x, y) = (x[3] + y[3]) * (1 + x[1]) * (1 + y[2])
 
 @testset "batchedbottomup.jl" begin
     Random.seed!(8)
@@ -13,17 +18,18 @@ using Random
     ttree = TwoNTree(testpts; builder=builder)
     stree = TwoNTree(trialpts; builder=builder)
     pivotselector = TreeMimicryPivoting(testpts, trialpts, stree)
-    densecompressor = ACA(; rowpivoting=FullPivoting(), columnpivoting=FullPivoting())
+    densecompressor = FullPivotingACA()
 
     @testset "BatchedBottomUp" begin
         compressor = @inferred NestedCrossApproximation.BatchedBottomUp(;
-            pivotselector=pivotselector, compressor=densecompressor
+            selector=pivotselector, compressor=densecompressor
         )
         @test compressor isa NestedCrossApproximation.BatchedBottomUp{
             typeof(pivotselector),typeof(densecompressor)
         }
-        @test compressor.pivotselector === pivotselector
+        @test compressor.selector === pivotselector
         @test compressor.compressor === densecompressor
+        @test compressor.fit === NestedCrossApproximation.CrossFit()
         @test isconcretetype(typeof(compressor))
 
         positional = @inferred NestedCrossApproximation.BatchedBottomUp(
@@ -33,7 +39,7 @@ using Random
 
         @test_throws UndefKeywordError NestedCrossApproximation.BatchedBottomUp()
         @test_throws UndefKeywordError NestedCrossApproximation.BatchedBottomUp(;
-            pivotselector=pivotselector
+            selector=pivotselector
         )
         @test_throws UndefKeywordError NestedCrossApproximation.BatchedBottomUp(;
             compressor=densecompressor
@@ -43,7 +49,7 @@ using Random
     @testset "Sampled residual stopping" begin
         A = zeros(5, 3)
         A[1, 1], A[2, 2], A[3, 3] = 1, 0.009, 0.001
-        cfg = ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-2))
+        cfg = FullPivotingACA(FullPivoting(), FNormEstimator(1e-2))
         @test first(cfg(copy(A), 3)) == 1
         @test first(NestedCrossApproximation._compressblock(cfg, copy(A), 3)) == 2
         # Dense compressors without the sampled keyword retain their interface.
@@ -111,5 +117,67 @@ using Random
                 pivotselector, cluster, farnodes, stree, 0
             ),
         )
+    end
+
+    @testset "MFIE filtering and exhausted batches" begin
+        references = [SVector(Float64(i)/8, Float64(j)/8, 0.0) for i in 0:7 for j in 0:7]
+        kernel = CoplanarZeroKernel()
+        for mixed in (false, true), directional in (false, true)
+            candidates = [
+                SVector(5 + Float64(i)/8, Float64(j)/8, mixed && i >= 4 ? 1.0 : 0.0) for
+                i in 0:7 for j in 0:7
+            ]
+            referenceplanes = ones(Int, length(references))
+            candidateplanes = [p[3] == 0 ? 1 : 2 for p in candidates]
+            refbuilder = TwoNTreeBuilder(; minvalues=8)
+            reftree = TwoNTree(references; builder=refbuilder)
+            candtree = TwoNTree(candidates; builder=refbuilder)
+            tree = BlockTree(reftree, candtree)
+            testfilter = MFIEFilter(
+                referenceplanes,
+                candidateplanes,
+                EdgeWeightFilter(ones(Int, 64), ones(Int, 64)),
+            )
+            trialfilter = MFIEFilter(
+                candidateplanes,
+                referenceplanes,
+                EdgeWeightFilter(ones(Int, 64), ones(Int, 64)),
+            )
+            teststrategy = TreeMimicryPivoting(references, candidates, candtree, testfilter)
+            trialstrategy = TreeMimicryPivoting(
+                candidates, references, reftree, trialfilter
+            )
+            samples = NestedCrossApproximation._selectfarpivots(
+                teststrategy, collect(1:64), [H2Trees.root(candtree)], candtree, 40
+            )
+            @test length(samples) == (mixed ? 32 : 0)
+            @test all(i -> candidateplanes[i] == 2, samples)
+            admissibility = if directional
+                NestedCrossApproximation.isnearwideband(10.0; ηhf=10.0)
+            else
+                AdaptiveCrossApproximation.isnear()
+            end
+            compressor = FullPivotingACA(FullPivoting(), FNormEstimator(1e-10))
+            A = NestedCrossApproximation.PetrovGalerkinNCA(
+                kernel,
+                references,
+                candidates,
+                tree;
+                testcompressor=NestedCrossApproximation.BatchedBottomUp(
+                    teststrategy, compressor
+                ),
+                trialcompressor=NestedCrossApproximation.BatchedBottomUp(
+                    trialstrategy, compressor
+                ),
+                maxrank=40,
+                ntasks=1,
+                isnear=admissibility,
+            )
+            dense = [kernel(x, y) for x in references, y in candidates]
+            x, y = ones(64), ones(64)
+            @test norm(A*x - dense*x) <= 1e-9 * max(norm(dense*x), 1.0)
+            @test norm(adjoint(A)*y - adjoint(dense)*y) <=
+                1e-9 * max(norm(adjoint(dense)*y), 1.0)
+        end
     end
 end

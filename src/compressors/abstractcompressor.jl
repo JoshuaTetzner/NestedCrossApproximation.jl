@@ -32,16 +32,20 @@ also for [`DirectionalData`](@ref).
 A new compressor additionally implements `_basesworkload(compressor, tree, fardata)`, which
 sizes the progress bar.
 """
-function testbases end
-
-@doc (@doc testbases) function trialbases end
-
-# Directional far fields are implemented for `BottomUp` only, which overrides this method.
-function _check_wideband_compressor(compressor, side::Symbol)
+function testbases(compressor, ::AbstractKernelMatrix, ::BlockTree, fardata; kwargs...)
     return throw(
         ArgumentError(
-            "Wideband (directional) NCA is only supported with BottomUp; got " *
-            "$(typeof(compressor)) as $side compressor.",
-        ),
+            "testbases is not implemented for $(typeof(compressor)) and $(typeof(fardata))."
+        )
+    )
+end
+
+@doc (@doc testbases) function trialbases(
+    compressor, ::AbstractKernelMatrix, ::BlockTree, fardata; kwargs...
+)
+    return throw(
+        ArgumentError(
+            "trialbases is not implemented for $(typeof(compressor)) and $(typeof(fardata))."
+        )
     )
 end

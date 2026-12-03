@@ -99,7 +99,7 @@ function directionalfardata(
             if !iszero(pnode)
                 ctopc = H2Trees.center(tree, node) - H2Trees.center(tree, pnode)
                 pdirmultiplicator =
-                    isnear.k * (2 * H2Trees.radius(tree, pnode)) / isnear.ηhf +
+                    isnear.k * (2 * H2Trees.radius(tree, pnode))^2 / isnear.ηhf +
                     2 * H2Trees.radius(tree, pnode)
                 for didx in eachindex(dirs[pnode])
                     partochddir[didx] = _nearest_direction(

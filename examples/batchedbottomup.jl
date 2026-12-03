@@ -45,12 +45,12 @@ testfardata, trialfardata = NestedCrossApproximation.fardata(
 );
 
 testcompressor = NestedCrossApproximation.BatchedBottomUp(;
-    pivotselector=TreeMimicryPivoting(tRT.pos, sRT.pos, H2Trees.trialtree(tree)),
-    compressor=ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-3)),
+    selector=TreeMimicryPivoting(tRT.pos, sRT.pos, H2Trees.trialtree(tree)),
+    compressor=FullPivotingACA(FullPivoting(), FNormEstimator(1e-3)),
 )
 trialcompressor = NestedCrossApproximation.BatchedBottomUp(;
-    pivotselector=TreeMimicryPivoting(sRT.pos, tRT.pos, H2Trees.testtree(tree)),
-    compressor=ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-3)),
+    selector=TreeMimicryPivoting(sRT.pos, tRT.pos, H2Trees.testtree(tree)),
+    compressor=FullPivotingACA(FullPivoting(), FNormEstimator(1e-3)),
 );
 ##
 # testbases/trialbases now return the full (basis, transfer, pivots) triple,

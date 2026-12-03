@@ -214,20 +214,32 @@ function dirfarfield(tree, data::DirectionalData, node::Int, dir::Int)
         return ff
     end
 
-    append!(ff, dirfarnodes(data, node, dir))
-    current = node
+    append!(ff, _localdirfarnodes(data, node, localdir))
+    # Local indices of the matching directions, sorted; the parent directions that map
+    # to them follow from the parent-to-child direction map of the current node.
     diridcs = [localdir]
-    while H2Trees.parent(tree, current) != 0
-        curdirmap = dirmap(data, current)
-        diridcs = findall(x -> x in diridcs, curdirmap)
-        pardirs = dirs(data, H2Trees.parent(tree, current))
-        for pardir in pardirs[diridcs]
-            append!(ff, dirfarnodes(data, H2Trees.parent(tree, current), pardir))
+    parentidcs = Int[]
+    current = node
+    while (parent = H2Trees.parent(tree, current)) != 0
+        empty!(parentidcs)
+        @inbounds for k in Int(data.nodetochdirptr[current]):(Int(data.nodetochdirptr[current + 1]) - 1)
+            insorted(Int(data.partochddirmap[k]), diridcs) &&
+                push!(parentidcs, k - Int(data.nodetochdirptr[current]) + 1)
         end
-        current = H2Trees.parent(tree, current)
+        for k in parentidcs
+            append!(ff, _localdirfarnodes(data, parent, k))
+        end
+        diridcs, parentidcs = parentidcs, diridcs
+        current = parent
     end
 
     return ff
+end
+
+# Far nodes of `node` in its `localdir`-th direction.
+@inline function _localdirfarnodes(data::DirectionalData, node::Int, localdir::Int)
+    diridx = Int(data.nodetodirsptr[node]) + localdir - 1
+    return @view farnodes(data)[Int(data.diridxtofarptr[diridx]):(Int(data.diridxtofarptr[diridx + 1]) - 1)]
 end
 
 # Vector from the centre of `farnode` to the centre of `node`.

@@ -32,7 +32,7 @@ function assemble_couplingstore(
             snode = nodes[i]
             rowidcs[i] = testpivots[tnode]
             colidcs[i] = trialpivots[snode]
-            couplingmatrices[i] = zeros(T, length(rowidcs[i]), length(colidcs[i]))
+            couplingmatrices[i] = _newblock(farmatrix, length(rowidcs[i]), length(colidcs[i]))
         end
     end
 
@@ -86,7 +86,9 @@ function assemble_couplingstore(
 
             rowidcs[sidx] = testpivots[tdiridx]
             colidcs[sidx] = trialpivots[sdiridx]
-            couplingmatrices[sidx] = zeros(T, length(rowidcs[sidx]), length(colidcs[sidx]))
+            couplingmatrices[sidx] = _newblock(
+                farmatrix, length(rowidcs[sidx]), length(colidcs[sidx])
+            )
             sdiridcs[sidx] = sdiridx
             tdiridcs[sidx] = tdiridx
         end

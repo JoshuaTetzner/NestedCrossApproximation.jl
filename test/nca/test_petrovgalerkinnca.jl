@@ -55,9 +55,7 @@ end
             testpivoting = TreeMimicryPivoting(testpts, trialpts, H2Trees.trialtree(tree))
             trialpivoting = TreeMimicryPivoting(trialpts, testpts, H2Trees.testtree(tree))
             convergence = FNormExtrapolator(tol)
-            fullaca = ACA(;
-                tol=tol, rowpivoting=FullPivoting(), columnpivoting=FullPivoting()
-            )
+            fullaca = FullPivotingACA(; tol=tol)
             compressors = (
                 (
                     NestedCrossApproximation.TopDown(;
@@ -81,10 +79,10 @@ end
                 ),
                 (
                     NestedCrossApproximation.BatchedBottomUp(;
-                        pivotselector=testpivoting, compressor=fullaca
+                        selector=testpivoting, compressor=fullaca
                     ),
                     NestedCrossApproximation.BatchedBottomUp(;
-                        pivotselector=trialpivoting, compressor=fullaca
+                        selector=trialpivoting, compressor=fullaca
                     ),
                 ),
             )

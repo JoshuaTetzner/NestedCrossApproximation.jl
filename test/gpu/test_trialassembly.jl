@@ -51,7 +51,7 @@ using LinearAlgebra
             push!(expected, Matrix(transpose(block)))
         end
         configurations = CUDA.ndevices() >= 2 ? [[0], [0, 1], [1, 0]] : [[0]]
-        cfg = ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-6))
+        cfg = FullPivotingACA(FullPivoting(), FNormEstimator(1e-6))
         for devices in configurations
             gpu = AbstractKernelMatrix(
                 op, testspace, trialspace; matrixdata=GPUMatrixData(quadrature; devices)

@@ -207,10 +207,6 @@ function trialbases(
     return basis_store, transfer_store, spivots
 end
 
-# wideband nca
-
-_check_wideband_compressor(::BottomUp, ::Symbol) = nothing
-
 function testbases(
     compressor::BottomUp,
     farmatrix::AbstractKernelMatrix{T},

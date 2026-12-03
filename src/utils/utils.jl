@@ -1,3 +1,12 @@
+# Storage for a block that `assemble_blocks(matrix, ...)` fills. The CPU kernel backends
+# accumulate into it, so it starts at zero; the GPU backend overwrites every entry.
+_newblock(::AbstractKernelMatrix{T}, m, n) where {T} = zeros(T, m, n)
+_newblock(::AdaptiveCrossApproximation.GPUBEASTKernelMatrix{T}, m, n) where {T} =
+    Matrix{T}(undef, m, n)
+
+# Runs `f` on a new task, or on the calling task for `ntasks == 1`; `fetch` the result.
+_spawnunlessserial(f, ntasks::Integer) = ntasks == 1 ? f() : Threads.@spawn f()
+
 # CSR offsets from per-entry counts: entry i owns ptr[i]:ptr[i+1]-1.
 function ptrfromcounts(counts::AbstractVector{<:Integer})
     ptr = Vector{Int}(undef, length(counts) + 1)

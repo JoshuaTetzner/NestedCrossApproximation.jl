@@ -167,7 +167,7 @@ function assemblenears(
             H2Trees.appendvalues!(columns, stree, nearnodes[k])
         end
         cols[i] = columns
-        blocks[i] = zeros(eltype(nearmatrix), length(rows[i]), ncols)
+        blocks[i] = _newblock(nearmatrix, length(rows[i]), ncols)
     end
     pbar = Progress(length(blocks); desc="Assembling near interactions: ", enabled=verbose)
     assemble_blocks(nearmatrix, blocks, rows, cols; ntasks=ntasks, pbar=pbar)
@@ -310,9 +310,6 @@ function _buildbases_and_coupling(
     maxrank,
     verbose::Bool=false,
 )
-    _check_wideband_compressor(testcompressor, :test)
-    _check_wideband_compressor(trialcompressor, :trial)
-
     basespbar = _basesprogress(
         testcompressor, trialcompressor, tree, testfardata, trialfardata, verbose
     )

@@ -171,7 +171,7 @@ AdaptiveCrossApproximation.jl.
 |:-----------|:-------------|:----------------------|:---------|
 | [`TopDown`](@ref NestedCrossApproximation.TopDown) | root to leaves | `ACA` or `IACA` | direct construction with strong accuracy at tight tolerances |
 | [`BottomUp`](@ref NestedCrossApproximation.BottomUp) | leaves to root | `IACA` with `TreeMimicryPivoting` | fewer matrix-entry evaluations |
-| [`BatchedBottomUp`](@ref NestedCrossApproximation.BatchedBottomUp) | leaves to root, level by level | fully pivoted `ACA` | kernels that evaluate many blocks in one batch |
+| [`BatchedBottomUp`](@ref NestedCrossApproximation.BatchedBottomUp) | leaves to root, level by level | `FullPivotingACA` | kernels that evaluate many blocks in one batch |
 
 ### BottomUp with IACA
 
@@ -313,7 +313,7 @@ trialcompressor = BottomUp(;
 
 `BatchedBottomUp` has no separate `representor` keyword. Its first phase already
 performs a geometry-based reduction of every far field through its
-`pivotselector`.
+`selector`.
 
 ## Admissibility and Alternative Tree Backend
 

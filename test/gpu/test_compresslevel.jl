@@ -149,7 +149,7 @@ end
                 buffer[(offsets[i] + 1):offsets[i + 1], 1:n] = block
             end
             tol = real(T)(1e-3)
-            cfg = ACA(FullPivoting(), FullPivoting(), FNormEstimator(tol))
+            cfg = FullPivotingACA(FullPivoting(), FNormEstimator(tol))
             ranks_d, rows_d, cols_d = cfg(
                 CuArray(buffer), offsets, last.(specs), mr; sampled=true
             )
@@ -194,7 +194,7 @@ end
         extension = Base.get_extension(
             NestedCrossApproximation, :NestedCrossApproximationCUDAExt
         )
-        cfg = ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-3))
+        cfg = FullPivotingACA(FullPivoting(), FNormEstimator(1e-3))
         for T in (Float32, Float64, ComplexF32, ComplexF64)
             stack = extension.DistributedBlockStack(
                 CUDA.zeros(T, 13, 30), [0, 0, 4, 13], [3, 3, 3], 30, 0
@@ -230,7 +230,7 @@ end
                 L[1:r, :] += r * Matrix{T}(I, r, r)
                 buffer[(offsets[i] + 1):offsets[i + 1], 1:r] = L
             end
-            cfg = ACA(FullPivoting(), FullPivoting(), FNormEstimator(real(T)(1e-5)))
+            cfg = FullPivotingACA(FullPivoting(), FNormEstimator(real(T)(1e-5)))
             CUDA.device!(devices[1])
             single = extension.DistributedBlockStack(
                 CuArray(buffer), offsets, fill(mr, 4), mr, devices[1]
@@ -276,7 +276,7 @@ end
         end
         @test isempty(
             extension._compress(
-                ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-3)),
+                FullPivotingACA(FullPivoting(), FNormEstimator(1e-3)),
                 extension.DistributedBlockStack{Float64}[],
             ),
         )
@@ -291,7 +291,7 @@ end
             NestedCrossApproximation, :NestedCrossApproximationCUDAExt
         )
         devices = reverse(collect(0:min(3, CUDA.ndevices() - 1)))
-        cfg = ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-3))
+        cfg = FullPivotingACA(FullPivoting(), FNormEstimator(1e-3))
         rng = MersenneTwister(91)
         originals = [
             randn(rng, ComplexF64, 40 + 5g, 12) * randn(rng, ComplexF64, 12, 30) for

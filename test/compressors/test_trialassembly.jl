@@ -49,12 +49,12 @@ Base.eltype(::TrialAssemblyKernel) = ComplexF64
         end
         tree = BlockTree(cluster(testpts), cluster(trialpts))
         testcompressor = NestedCrossApproximation.BatchedBottomUp(;
-            pivotselector=TreeMimicryPivoting(testpts, trialpts, H2Trees.trialtree(tree)),
-            compressor=ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-8)),
+            selector=TreeMimicryPivoting(testpts, trialpts, H2Trees.trialtree(tree)),
+            compressor=FullPivotingACA(FullPivoting(), FNormEstimator(1e-8)),
         )
         trialcompressor = NestedCrossApproximation.BatchedBottomUp(;
-            pivotselector=TreeMimicryPivoting(trialpts, testpts, H2Trees.testtree(tree)),
-            compressor=ACA(FullPivoting(), FullPivoting(), FNormEstimator(1e-8)),
+            selector=TreeMimicryPivoting(trialpts, testpts, H2Trees.testtree(tree)),
+            compressor=FullPivotingACA(FullPivoting(), FNormEstimator(1e-8)),
         )
         A = NestedCrossApproximation.PetrovGalerkinNCA(
             kernel,
